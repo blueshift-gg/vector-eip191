@@ -8,14 +8,14 @@ use solana_account::Account;
 use solana_address::Address;
 use solana_instruction::Instruction;
 use solana_program_error::ProgramError;
-use solana_vector_eip191_sdk::{ID as EIP191, IDENTITY_LEN};
+use solana_vector_eip191_sdk::{signer, ID as EIP191};
 use solana_vector_sdk::{
-    advance_message, create_advance_instructions, create_close_subinstruction,
-    create_passthrough_instruction, find_vector_pda, sign_advance_instructions, signed,
-    AdvanceSigner, PassthroughSigner,
+    advance_message, create_advance_instructions, create_close_instruction,
+    create_passthrough_instruction, find_vector_pda, signed, AdvanceSigner, PassthroughSigner,
 };
 use solana_vector_testing::{
-    account_len, build_vector_account, load_vector, process_transaction, Key, NONCE,
+    account_len, build_vector_account, load_vector, process_transaction, sign_advance_instructions,
+    Key, NONCE,
 };
 
 const REJECTED: Option<ProgramError> = Some(ProgramError::MissingRequiredSignature);
@@ -43,19 +43,23 @@ fn eip191_eth_address(signing_key: &Secp256k1SigningKey) -> [u8; 20] {
     hash[12..].try_into().expect("20 bytes")
 }
 
-/// What a wallet's `personal_sign` of `"vector:" || message` signs.
-fn eip191_envelope_hash(message: &[u8; 32]) -> [u8; 32] {
+/// What a wallet's `personal_sign` of `bytes` signs.
+fn personal_sign_hash(bytes: &[u8]) -> [u8; 32] {
     Keccak256::new()
-        .chain_update(b"\x19Ethereum Signed Message:\n39")
-        .chain_update(signed(message))
+        .chain_update(format!("\x19Ethereum Signed Message:\n{}", bytes.len()))
+        .chain_update(bytes)
         .finalize()
         .into()
 }
 
+fn eip191_envelope_hash(message: &[u8; 32]) -> [u8; 32] {
+    personal_sign_hash(&signed(message))
+}
+
 /// `r || s || v`, with `v` the recovery id.
-fn sign_message_eip191(signing_key: &Secp256k1SigningKey, message: &[u8; 32]) -> [u8; 65] {
+fn personal_sign(signing_key: &Secp256k1SigningKey, bytes: &[u8]) -> [u8; 65] {
     let (rs, recid) = signing_key
-        .sign_prehash(&eip191_envelope_hash(message))
+        .sign_prehash(&personal_sign_hash(bytes))
         .expect("secp256k1 signing failed");
     let mut signature = [0u8; 65];
     signature[..64].copy_from_slice(&rs.to_bytes());
@@ -68,10 +72,9 @@ fn with_key(run: impl FnOnce(Key)) {
     let key = small(1);
     run(Key {
         name: "eip191",
-        verifier: &EIP191,
-        identity: &eip191_eth_address(&key),
-        identity_len: IDENTITY_LEN,
-        sign: &|message| sign_message_eip191(&key, message).to_vec(),
+        signer: signer(&eip191_eth_address(&key), |bytes| {
+            Ok(personal_sign(&key, bytes))
+        }),
         mollusk,
     });
 }
@@ -232,12 +235,15 @@ fn a_wallets_v_closes_an_account() {
     let receiver = Address::new_unique();
     let post = create_passthrough_instruction(
         &[PassthroughSigner::vector(&EIP191, &address)],
-        &[create_close_subinstruction(&EIP191, &address, &receiver)],
+        &[create_close_instruction(
+            &find_vector_pda(&EIP191, &address).0,
+            &receiver,
+        )],
     );
     let advance = sign_advance_instructions(
         AdvanceSigner::new(&EIP191, &address),
         &NONCE,
-        |message| sign_message_eip191(&key, message),
+        |message| personal_sign(&key, &signed(message)),
         &[],
         std::slice::from_ref(&post),
         None,

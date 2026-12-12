@@ -1,5 +1,10 @@
 # EIP-191 for Vector
 
+[![mainnet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-eip191/badges/mainnet.json)](https://github.com/blueshift-gg/vector-eip191/actions/workflows/badges.yml)
+[![devnet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-eip191/badges/devnet.json)](https://github.com/blueshift-gg/vector-eip191/actions/workflows/badges.yml)
+[![audit](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-eip191/badges/audit.json)](https://github.com/blueshift-gg/vector-eip191/actions/workflows/badges.yml)
+[![formal verification](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-eip191/badges/formal-verification.json)](https://github.com/blueshift-gg/vector-eip191/actions/workflows/badges.yml)
+
 A [Vector](https://github.com/blueshift-gg/vector) account controlled by an Ethereum address. Any wallet with `personal_sign` can sign for it: the wallet needs to know nothing about Solana.
 
 > [!WARNING]
@@ -16,25 +21,33 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by an Ethe
 ## Use it
 
 ```ts
-import { EIP191, signMessageEip191 } from "@blueshift-gg/vector/eip191";
+import { execute } from "@blueshift-gg/vector";
+import { eip191Signer } from "@blueshift-gg/vector/eip191";
 
-const advance = signAdvanceInstructions(
-  { verifier: EIP191, identity: ethAddress, nonce },
-  (message) => signMessageEip191(key, message),
-  [],
-  [passthrough]
-);
+const signer = eip191Signer(ethAddress, (bytes) => wallet.personalSign(bytes));
+const { instructions } = await execute({
+  signers: [{ signer, nonce }],
+  feePayer,
+  instructions: actions,
+  validUntil: slot + 150,
+});
 ```
 
-With a browser wallet, compute the message with `advanceMessage`, ask the wallet for `personal_sign` of `signed(message)`, and build the transaction with `createAdvanceInstructions`.
+```rust
+use solana_vector_sdk::{execute, Options};
 
-In Rust, `solana_vector_eip191_sdk` holds the verifier's address and lengths. Sign with any secp256k1 library, over:
-
-```text
-keccak256("\x19Ethereum Signed Message:\n39" || "vector:" || message)
+let mut signer = solana_vector_eip191_sdk::signer(&eth_address, |bytes| Ok(wallet.personal_sign(bytes)));
+let executed = execute(
+    &mut [signer.at(nonce)],
+    &fee_payer,
+    &instructions,
+    &Options { valid_until: Some(slot + 150), ..Options::default() },
+)?;
 ```
 
-`passthrough` is what the account does. Creating an account, and everything else that is the same for every verifier, is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
+The wallet gets 39 bytes to `personal_sign`, and adds its own prefix and hash. It returns `r || s || v`.
+
+`initialize` creates the account, and everything else that is the same for every verifier is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
 
 ## How it verifies
 
@@ -46,12 +59,16 @@ It refuses a next key: an Ethereum account keeps its address.
 
 ```text
 program/    the verifier: one `verify` function on solana-vector-verifier
-sdk/        solana-vector-eip191-sdk: its address and lengths, which the program uses too
+sdk/        solana-vector-eip191-sdk: its address, lengths and signer. The program takes its ID from here
+idl.json    the IDL, read from the SDK by Codama
 ```
 
 ```sh
 cargo build-sbf --arch v0 --manifest-path program/Cargo.toml
 cargo test --workspace
+
+# The exact bytes that are deployed, in Docker.
+solana-verify build --library-name vector_eip191
 ```
 
 The tests run this program with Vector's, through Vector's [test harness](https://github.com/blueshift-gg/vector/tree/master/crates/testing).
