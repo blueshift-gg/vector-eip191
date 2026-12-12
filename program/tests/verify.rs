@@ -9,13 +9,9 @@ use solana_address::Address;
 use solana_instruction::Instruction;
 use solana_program_error::ProgramError;
 use solana_vector_eip191_sdk::{signer, ID as EIP191};
-use solana_vector_sdk::{
-    advance_message, create_advance_instructions, create_close_instruction,
-    create_passthrough_instruction, find_vector_pda, signed, AdvanceSigner, PassthroughSigner,
-};
+use solana_vector_sdk::{create_close_instruction, find_vector_pda, signed};
 use solana_vector_testing::{
-    account_len, build_vector_account, load_vector, process_transaction, sign_advance_instructions,
-    Key, NONCE,
+    account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
 };
 
 const REJECTED: Option<ProgramError> = Some(ProgramError::MissingRequiredSignature);
@@ -120,27 +116,10 @@ fn signed_advance(key: &Secp256k1SigningKey) -> SignedAdvance {
         vector,
         build_vector_account(NONCE, &EIP191, &identity, lamports, &identity),
     )];
-    let message = advance_message(
-        &[(AdvanceSigner::new(&EIP191, &identity), NONCE)],
-        &[],
-        &[],
-        None,
-        None,
-    );
-    let (signature, recovery): (Signature, _) =
-        key.sign_prehash(&eip191_envelope_hash(&message)).unwrap();
-    let mut bytes = [0u8; 65];
-    bytes[..64].copy_from_slice(&signature.to_bytes());
-    bytes[64] = recovery.to_byte();
-    (
-        create_advance_instructions(
-            &message,
-            &[(AdvanceSigner::new(&EIP191, &identity), &bytes)],
-            None,
-        ),
-        accounts,
-        message,
-    )
+    let prepared = unsigned(&EIP191, &identity, &[], NONCE, &[]);
+    let message = prepared.message;
+    let signature = personal_sign(key, &signed(&message));
+    (prepared.finish(&[signature]).unwrap(), accounts, message)
 }
 
 fn run_with_v(
@@ -228,22 +207,10 @@ fn a_wallets_v_closes_an_account() {
     let (vector, _) = find_vector_pda(&EIP191, &address);
     let account = build_vector_account(NONCE, &EIP191, &address, 10_000_000_000, &address);
     let receiver = Address::new_unique();
-    let post = create_passthrough_instruction(
-        &[PassthroughSigner::vector(&EIP191, &address)],
-        &[create_close_instruction(
-            &find_vector_pda(&EIP191, &address).0,
-            &receiver,
-        )],
-    );
-    let advance = sign_advance_instructions(
-        AdvanceSigner::new(&EIP191, &address),
-        &NONCE,
-        |message| personal_sign(&key, &signed(message)),
-        &[],
-        std::slice::from_ref(&post),
-        None,
-        None,
-    );
+    let close = create_close_instruction(&vector, &receiver);
+    let prepared = unsigned(&EIP191, &address, &[], NONCE, &[close]);
+    let signature = personal_sign(&key, &signed(&prepared.message));
+    let transaction = prepared.finish(&[signature]).unwrap();
     let accounts = vec![
         (vector, account),
         (receiver, Account::new(1_000_000, 0, &Address::default())),
@@ -252,15 +219,10 @@ fn a_wallets_v_closes_an_account() {
     let mut later = mollusk();
     later.warp_to_slot(1);
     for add in [0, 27] {
-        let [mut verify, advance] = advance.clone().try_into().unwrap();
+        let mut transaction = transaction.clone();
         // `v` ends the signature, which ends the `Verify`.
-        *verify.data.last_mut().unwrap() += add;
-        process_transaction(
-            &later,
-            [&verify, &advance, &post],
-            &accounts,
-            &[Check::success()],
-        );
+        *transaction[0].data.last_mut().unwrap() += add;
+        process_transaction(&later, &transaction, &accounts, &[Check::success()]);
     }
 }
 
@@ -273,35 +235,10 @@ fn a_next_key_is_refused() {
     let identity = eip191_eth_address(&key);
     let next_key = eip191_eth_address(&small(4));
     let (_, accounts, _) = signed_advance(&key);
-    let message = advance_message(
-        &[(
-            AdvanceSigner {
-                next_key: &next_key,
-                ..AdvanceSigner::new(&EIP191, &identity)
-            },
-            NONCE,
-        )],
-        &[],
-        &[],
-        None,
-        None,
-    );
-    let (signature, recovery): (Signature, _) =
-        key.sign_prehash(&eip191_envelope_hash(&message)).unwrap();
-    let mut bytes = [0u8; 65];
-    bytes[..64].copy_from_slice(&signature.to_bytes());
-    bytes[64] = recovery.to_byte();
-    let ixs = create_advance_instructions(
-        &message,
-        &[(
-            AdvanceSigner {
-                next_key: &next_key,
-                ..AdvanceSigner::new(&EIP191, &identity)
-            },
-            &bytes,
-        )],
-        None,
-    );
+    let prepared = unsigned(&EIP191, &identity, &next_key, NONCE, &[]);
+    let message = prepared.message;
+    let signature = personal_sign(&key, &signed(&message));
+    let ixs = prepared.finish(&[signature]).unwrap();
     process_transaction(
         &mollusk(),
         &ixs,
