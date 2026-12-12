@@ -15,6 +15,18 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by an Ethe
 
 ## Use it
 
+```rust
+use solana_vector_sdk::{execute, Options};
+
+let mut signer = solana_vector_eip191_sdk::signer(&eth_address, |bytes| Ok(wallet.personal_sign(bytes)));
+let executed = execute(
+    &mut [signer.at(nonce)],
+    &fee_payer,
+    &instructions,
+    &Options { valid_until: Some(slot + 150), ..Options::default() },
+)?;
+```
+
 ```ts
 import { execute } from "@blueshift-gg/vector";
 import { eip191Signer } from "@blueshift-gg/vector/eip191";
@@ -26,18 +38,6 @@ const { instructions } = await execute({
   instructions: actions,
   validUntil: slot + 150,
 });
-```
-
-```rust
-use solana_vector_sdk::{execute, Options};
-
-let mut signer = solana_vector_eip191_sdk::signer(&eth_address, |bytes| Ok(wallet.personal_sign(bytes)));
-let executed = execute(
-    &mut [signer.at(nonce)],
-    &fee_payer,
-    &instructions,
-    &Options { valid_until: Some(slot + 150), ..Options::default() },
-)?;
 ```
 
 The wallet gets 39 bytes to `personal_sign`, and adds its own prefix and hash. It returns `r || s || v`.
