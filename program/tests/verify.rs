@@ -155,12 +155,7 @@ fn run_with_v(
         None => Check::success(),
         Some(error) => Check::err(error),
     };
-    process_transaction(
-        &mollusk(),
-        &ixs.iter().collect::<Vec<_>>(),
-        accounts,
-        &[check],
-    );
+    process_transaction(&mollusk(), &ixs, accounts, &[check]);
 }
 
 #[test]
@@ -262,7 +257,7 @@ fn a_wallets_v_closes_an_account() {
         *verify.data.last_mut().unwrap() += add;
         process_transaction(
             &later,
-            &[&verify, &advance, &post],
+            [&verify, &advance, &post],
             &accounts,
             &[Check::success()],
         );
@@ -309,7 +304,7 @@ fn a_next_key_is_refused() {
     );
     process_transaction(
         &mollusk(),
-        &ixs.iter().collect::<Vec<_>>(),
+        &ixs,
         &accounts,
         &[Check::err(ProgramError::InvalidInstructionData)],
     );

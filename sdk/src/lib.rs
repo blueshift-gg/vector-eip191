@@ -1,4 +1,4 @@
-//! The EIP-191 verifier for Vector accounts: its address and its lengths.
+//! The SDK of the EIP-191 verifier for Vector accounts.
 //!
 //! The identity is the Ethereum address. A signature is the 65-byte
 //! `(r, s, v)` of a wallet's `personal_sign` over `"vector:" || message`.

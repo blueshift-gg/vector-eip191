@@ -1,10 +1,5 @@
 # EIP-191 for Vector
 
-[![mainnet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-eip191/badges/mainnet.json)](https://github.com/blueshift-gg/vector-eip191/actions/workflows/badges.yml)
-[![devnet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-eip191/badges/devnet.json)](https://github.com/blueshift-gg/vector-eip191/actions/workflows/badges.yml)
-[![audit](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-eip191/badges/audit.json)](https://github.com/blueshift-gg/vector-eip191/actions/workflows/badges.yml)
-[![formal verification](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-eip191/badges/formal-verification.json)](https://github.com/blueshift-gg/vector-eip191/actions/workflows/badges.yml)
-
 A [Vector](https://github.com/blueshift-gg/vector) account controlled by an Ethereum address. Any wallet with `personal_sign` can sign for it: the wallet needs to know nothing about Solana.
 
 > [!WARNING]
@@ -66,9 +61,6 @@ idl.json    the IDL, read from the SDK by Codama
 ```sh
 cargo build-sbf --arch v0 --manifest-path program/Cargo.toml
 cargo test --workspace
-
-# The exact bytes that are deployed, in Docker.
-solana-verify build --library-name vector_eip191
 ```
 
 The tests run this program with Vector's, through Vector's [test harness](https://github.com/blueshift-gg/vector/tree/master/crates/testing).
