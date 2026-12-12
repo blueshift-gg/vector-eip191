@@ -16,7 +16,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by an Ethe
 | Identity | the 20-byte Ethereum address |
 | Signature | 65 bytes, `(r, s, v)`, as wallets return it |
 | The key signs | `personal_sign` of `"vector:" \|\| message` |
-| Compute units | 26.6K, with the `Advance` |
+| Compute units | 26.5K, with the `Advance` |
 
 ## Use it
 
