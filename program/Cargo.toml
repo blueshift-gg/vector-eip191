@@ -11,7 +11,7 @@ crate-type = ["cdylib", "lib"]
 
 [dependencies]
 pinocchio = { workspace = true }
-solana-nostd-keccak = "0.2.0"
+solana-nostd-keccak = { version = "0.2.0", features = ["static-syscalls"] }
 solana-vector-eip191-sdk = { workspace = true }
 solana-vector-verifier = { workspace = true }
 

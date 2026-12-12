@@ -100,6 +100,11 @@ fn withdraw_via_advance() {
     with_key(|key| key.withdraw_via_advance());
 }
 
+#[test]
+fn refusals() {
+    with_key(|key| key.refusals());
+}
+
 /// `[verify, advance]`, the accounts, and the message.
 type SignedAdvance = (Vec<Instruction>, Vec<(Address, Account)>, [u8; 32]);
 
