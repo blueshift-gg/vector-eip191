@@ -18,7 +18,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by an Ethe
 ```rust
 use solana_vector_sdk::{execute, Options};
 
-let mut signer = solana_vector_eip191_sdk::signer(&eth_address, |bytes| Ok(wallet.personal_sign(bytes)));
+let mut signer = vector_eip191::signer(&eth_address, |bytes| Ok(wallet.personal_sign(bytes)));
 let executed = execute(
     &mut [signer.at(nonce)],
     &fee_payer,
@@ -54,7 +54,7 @@ It refuses a next key: an Ethereum account keeps its address.
 
 ```text
 program/    the verifier: one `verify` function on solana-vector-verifier
-sdk/        solana-vector-eip191-sdk: its address, lengths and signer. The program takes its ID from here
+sdk/        vector-eip191: its address, lengths and signer. The program takes its ID from here
 idl.json    the IDL, read from the SDK by Codama
 ```
 

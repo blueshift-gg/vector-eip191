@@ -17,8 +17,8 @@ pinocchio::program_entrypoint!(process_instruction);
 pinocchio::no_allocator!();
 pinocchio::nostd_panic_handler!();
 
-pub use solana_vector_eip191_sdk::ID;
-use solana_vector_eip191_sdk::SIGNATURE_LEN;
+pub use vector_eip191::ID;
+use vector_eip191::SIGNATURE_LEN;
 
 /// `Verify`, the program's one instruction: see [`solana_vector_verifier::verify`].
 pub fn process_instruction(

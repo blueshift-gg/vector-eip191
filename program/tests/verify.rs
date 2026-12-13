@@ -8,17 +8,17 @@ use solana_account::Account;
 use solana_address::Address;
 use solana_instruction::Instruction;
 use solana_program_error::ProgramError;
-use solana_vector_eip191_sdk::{signer, ID as EIP191};
 use solana_vector_sdk::{create_close_instruction, find_vector_pda, signed};
 use solana_vector_testing::{
     account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
 };
+use vector_eip191::{signer, ID as EIP191};
 
 const REJECTED: Option<ProgramError> = Some(ProgramError::MissingRequiredSignature);
 
 /// Vector and this verifier, as built.
 fn mollusk() -> Mollusk {
-    let mut mollusk = Mollusk::new(&EIP191, "../target/deploy/vector_eip191");
+    let mut mollusk = Mollusk::new(&EIP191, "../target/deploy/vector_eip191_program");
     load_vector(&mut mollusk);
     mollusk
 }
