@@ -16,7 +16,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by an Ethe
 ## Use it
 
 ```rust
-use solana_vector_sdk::{execute, Options};
+use blueshift_vector_sdk::{execute, Options};
 
 let mut signer = vector_eip191::signer(&eth_address, |bytes| Ok(wallet.personal_sign(bytes)));
 let executed = execute(

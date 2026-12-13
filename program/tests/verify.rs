@@ -1,6 +1,7 @@
 //! EIP-191 (Ethereum `personal_sign`): what every verifier has to support,
 //! every recovery byte `v`, and signatures over another envelope.
 
+use blueshift_vector_sdk::{create_close_instruction, find_vector_pda, signed};
 use k256::ecdsa::{signature::hazmat::PrehashSigner, Signature, SigningKey as Secp256k1SigningKey};
 use mollusk_svm::{result::Check, Mollusk};
 use sha3::{Digest, Keccak256};
@@ -8,7 +9,6 @@ use solana_account::Account;
 use solana_address::Address;
 use solana_instruction::Instruction;
 use solana_program_error::ProgramError;
-use solana_vector_sdk::{create_close_instruction, find_vector_pda, signed};
 use vector_eip191::{signer, ID as EIP191};
 use vector_testing::{
     account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
