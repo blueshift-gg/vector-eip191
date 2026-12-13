@@ -16,7 +16,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by an Ethe
 ## Use it
 
 ```rust
-use vector_sdk::{execute, Options};
+use vector_signer::{execute, Options};
 
 let mut signer = vector_eip191::signer(&eth_address, |bytes| Ok(wallet.personal_sign(bytes)));
 let executed = execute(
@@ -53,7 +53,7 @@ It refuses a next key: an Ethereum account keeps its address.
 ## This repository
 
 ```text
-program/    the verifier: one `verify` function on vector-verifier
+program/    the verifier: one `verify` function on vector-interface
 sdk/        vector-eip191: its address, lengths and signer. The program takes its ID from here
 idl.json    the IDL, read from the SDK by Codama
 ```

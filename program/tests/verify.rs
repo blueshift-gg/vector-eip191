@@ -9,7 +9,7 @@ use solana_address::Address;
 use solana_instruction::Instruction;
 use solana_program_error::ProgramError;
 use vector_eip191::{signer, ID as EIP191};
-use vector_sdk::{create_close_instruction, find_vector_pda, signed};
+use vector_signer::{create_close_instruction, find_vector_pda, signed};
 use vector_testing::{
     account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
 };
