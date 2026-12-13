@@ -12,8 +12,8 @@ crate-type = ["cdylib", "lib"]
 [dependencies]
 pinocchio = { workspace = true }
 solana-nostd-keccak = { version = "0.2.0", features = ["static-syscalls"] }
-solana-vector-verifier = { workspace = true }
 vector-eip191 = { workspace = true }
+vector-verifier = { workspace = true }
 
 # Off chain, `sol_secp256k1_recover` as the runtime runs it.
 [target.'cfg(not(target_os = "solana"))'.dependencies]
@@ -28,8 +28,8 @@ solana-address = { workspace = true }
 solana-instruction = "3.4.0"
 solana-program-error = "3.0"
 solana-vector-sdk = { workspace = true }
-solana-vector-testing = { workspace = true }
 vector-eip191 = { workspace = true, features = ["client"] }
+vector-testing = { workspace = true }
 
 [lints]
 workspace = true
