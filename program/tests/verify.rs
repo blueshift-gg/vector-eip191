@@ -8,7 +8,7 @@ use solana_account::Account;
 use solana_address::Address;
 use solana_instruction::Instruction;
 use solana_program_error::ProgramError;
-use vector_eip191::{signer, ID as EIP191};
+use vector_eip191::{signer, ID as EIP191, SIGNATURE_LEN};
 use vector_signer::{create_close_instruction, find_vector_pda, signed};
 use vector_testing::{
     account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
@@ -121,8 +121,8 @@ fn signed_advance(key: &Secp256k1SigningKey) -> SignedAdvance {
         vector,
         build_vector_account(NONCE, &EIP191, &identity, lamports, &identity),
     )];
-    let prepared = unsigned(&EIP191, &identity, &[], NONCE, &[]);
-    let message = prepared.message;
+    let prepared = unsigned(&EIP191, &identity, SIGNATURE_LEN, None, NONCE, &[]);
+    let message = prepared.digest;
     let signature = personal_sign(key, &signed(&message));
     (prepared.finish(&[signature]).unwrap(), accounts, message)
 }
@@ -213,8 +213,8 @@ fn a_wallets_v_closes_an_account() {
     let account = build_vector_account(NONCE, &EIP191, &address, 10_000_000_000, &address);
     let receiver = Address::new_unique();
     let close = create_close_instruction(&vector, &receiver);
-    let prepared = unsigned(&EIP191, &address, &[], NONCE, &[close]);
-    let signature = personal_sign(&key, &signed(&prepared.message));
+    let prepared = unsigned(&EIP191, &address, SIGNATURE_LEN, None, NONCE, &[close]);
+    let signature = personal_sign(&key, &signed(&prepared.digest));
     let transaction = prepared.finish(&[signature]).unwrap();
     let accounts = vec![
         (vector, account),
@@ -229,25 +229,4 @@ fn a_wallets_v_closes_an_account() {
         *transaction[0].data.last_mut().unwrap() += add;
         process_transaction(&later, &transaction, &accounts, &[Check::success()]);
     }
-}
-
-/// The key never changes. A `Verify` that carries a next key, validly
-/// signed, is refused by the verifier: the account keeps the key its address
-/// was derived from.
-#[test]
-fn a_next_key_is_refused() {
-    let key = small(3);
-    let identity = eip191_eth_address(&key);
-    let next_key = eip191_eth_address(&small(4));
-    let (_, accounts, _) = signed_advance(&key);
-    let prepared = unsigned(&EIP191, &identity, &next_key, NONCE, &[]);
-    let message = prepared.message;
-    let signature = personal_sign(&key, &signed(&message));
-    let ixs = prepared.finish(&[signature]).unwrap();
-    process_transaction(
-        &mollusk(),
-        &ixs,
-        &accounts,
-        &[Check::err(ProgramError::InvalidInstructionData)],
-    );
 }

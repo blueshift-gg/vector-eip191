@@ -3,7 +3,7 @@
 //! `personal_sign` produces a signature.
 //!
 //! The identity is the 20-byte Ethereum address: the last 20 bytes of the
-//! public key's keccak. What is signed is `"vector:" || message`, 39 bytes. A
+//! public key's keccak. What is signed is `"vector:" || digest`, 39 bytes. A
 //! signature is the 65-byte `(r, s, v)`; `v` is the recovery id, 0 or 1, or
 //! as wallets return it, 27 or 28.
 #![no_std]
@@ -12,7 +12,7 @@ use pinocchio::{error::ProgramError, AccountView, Address, ProgramResult};
 use solana_nostd_keccak::{hash, hashv};
 use vector_interface::{signed, Entry};
 
-pinocchio::program_entrypoint!(process_instruction);
+pinocchio::program_entrypoint_with_r2!(process_instruction);
 // Nothing allocates: every buffer is on the stack. An allocation panics.
 pinocchio::no_allocator!();
 pinocchio::nostd_panic_handler!();
@@ -22,24 +22,25 @@ use vector_eip191::SIGNATURE_LEN;
 
 /// `Verify`, the program's one instruction: see [`vector_interface::verify`].
 pub fn process_instruction(
-    _program_id: &Address,
+    program_id: &Address,
     accounts: &mut [AccountView],
     instruction_data: &[u8],
 ) -> ProgramResult {
-    vector_interface::verify(accounts, instruction_data, verify)
+    vector_interface::verify(program_id, accounts, instruction_data, verify)
 }
 
-/// Check that the key of the address `identity` signed `entry`'s message.
-pub fn verify(identity: &[u8], entry: &Entry) -> ProgramResult {
-    // The key never changes.
-    if entry.next_key.is_some() {
-        return Err(ProgramError::InvalidInstructionData);
+/// Check that the key of the address `identity` signed `entry`'s digest.
+pub fn verify(identity: &[u8], entry: Entry) -> ProgramResult {
+    // A key that stays names no next identity, and this verifier no account
+    // of its own.
+    if entry.next.is_some() || !entry.accounts.is_empty() {
+        return Err(ProgramError::InvalidArgument);
     }
     let [rs @ .., v]: &[u8; SIGNATURE_LEN] = entry
         .signature
         .try_into()
         .map_err(|_| ProgramError::InvalidInstructionData)?;
-    let envelope = hashv(&[b"\x19Ethereum Signed Message:\n39", &signed(entry.message)]);
+    let envelope = hashv(&[b"\x19Ethereum Signed Message:\n39", &signed(entry.digest)]);
     // The recovery id, 0 to 3, or as wallets return it, 27 more.
     let recovery_id = match *v {
         0..=3 => *v,
