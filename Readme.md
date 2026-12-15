@@ -11,7 +11,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by an Ethe
 | Identity | the 20-byte Ethereum address |
 | Signature | 65 bytes, `(r, s, v)`, as wallets return it |
 | The key signs | `personal_sign` of `"vector:" \|\| message` |
-| Compute units | 26.5K, with the `Advance` |
+| Compute units | 26.8K, with the `Advance` |
 
 ## Use it
 
@@ -48,7 +48,7 @@ The wallet gets 39 bytes to `personal_sign`, and adds its own prefix and hash. I
 
 It recovers the public key from the signature with the `sol_secp256k1_recover` syscall, and compares the end of its Keccak-256 with the address. `v` may be a recovery id, 0 to 3, or 27 more, as wallets return it.
 
-It refuses a next key: an Ethereum account keeps its address.
+It has no account of its own, so it refuses a `Verify` with any account after the digest.
 
 ## This repository
 
