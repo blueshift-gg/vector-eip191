@@ -31,10 +31,6 @@ pub fn process_instruction(
 
 /// Check that the key of the address `identity` signed `entry`'s digest.
 pub fn verify(identity: &[u8], entry: Entry) -> ProgramResult {
-    // This verifier has no account of its own.
-    if !entry.accounts.is_empty() {
-        return Err(ProgramError::InvalidArgument);
-    }
     let [rs @ .., v]: &[u8; SIGNATURE_LEN] = entry
         .signature
         .try_into()
