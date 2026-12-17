@@ -121,7 +121,7 @@ fn signed_advance(key: &Secp256k1SigningKey) -> SignedAdvance {
         vector,
         build_vector_account(NONCE, &EIP191, &identity, lamports, &identity),
     )];
-    let prepared = unsigned(&EIP191, &identity, SIGNATURE_LEN, None, NONCE, &[]);
+    let prepared = unsigned(&EIP191, &identity, SIGNATURE_LEN, &[], NONCE, &[]);
     let message = prepared.digest;
     let signature = personal_sign(key, &signed(&message));
     (prepared.finish(&[signature]).unwrap(), accounts, message)
@@ -213,7 +213,7 @@ fn a_wallets_v_closes_an_account() {
     let account = build_vector_account(NONCE, &EIP191, &address, 10_000_000_000, &address);
     let receiver = Address::new_unique();
     let close = create_close_instruction(&vector, &receiver);
-    let prepared = unsigned(&EIP191, &address, SIGNATURE_LEN, None, NONCE, &[close]);
+    let prepared = unsigned(&EIP191, &address, SIGNATURE_LEN, &[], NONCE, &[close]);
     let signature = personal_sign(&key, &signed(&prepared.digest));
     let transaction = prepared.finish(&[signature]).unwrap();
     let accounts = vec![
