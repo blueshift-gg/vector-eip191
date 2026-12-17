@@ -6,7 +6,7 @@
 
 use solana_address::declare_id;
 #[cfg(feature = "client")]
-use vector_signer::{signed, SignError, VectorSigner};
+use solana_address::Address;
 
 #[cfg(feature = "idl")]
 codama::codama_program!(name = "vector-eip191");
@@ -19,22 +19,47 @@ pub const IDENTITY_LEN: usize = 20;
 /// Length of a signature.
 pub const SIGNATURE_LEN: usize = 65;
 
-/// The signer of an Ethereum address, for everything in `vector-signer`. `sign`
-/// signs the bytes it is given as a wallet's `personal_sign` does.
+/// An Ethereum address, for everything in `vector-signer`. Its wallet signs
+/// the message as `personal_sign` does.
 #[cfg(feature = "client")]
-pub fn signer<'a>(
-    address: &[u8; IDENTITY_LEN],
-    mut sign: impl FnMut(&[u8]) -> Result<[u8; SIGNATURE_LEN], SignError> + 'a,
-) -> VectorSigner<'a> {
-    VectorSigner::new(ID, address, SIGNATURE_LEN, move |digest| {
-        Ok(sign(&signed(digest))?.to_vec())
-    })
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Eip191 {
+    address: [u8; IDENTITY_LEN],
+}
+
+#[cfg(feature = "client")]
+impl Eip191 {
+    /// The key of `address`.
+    pub fn new(address: [u8; IDENTITY_LEN]) -> Self {
+        Self { address }
+    }
+}
+
+#[cfg(feature = "client")]
+impl vector_signer::Key for Eip191 {
+    type Update = ();
+
+    fn verifier(&self) -> Address {
+        ID
+    }
+
+    fn identity(&self) -> Vec<u8> {
+        self.address.to_vec()
+    }
+
+    fn update(&self, _: &()) -> Result<Vec<u8>, vector_signer::SignError> {
+        Ok(Vec::new())
+    }
+
+    fn signature_len(&self) -> usize {
+        SIGNATURE_LEN
+    }
 }
 
 /// `Verify`, the program's one instruction, as the IDL has it:
 /// `vector_signer::execute` builds it. Check that the account's key signed
 /// `digest`. Vector's `Advance`, later in the transaction, checks that the
-/// digest is that transaction. The data is the signature alone.
+/// digest is that transaction. The data is the update's length, 0, then the signature.
 #[allow(dead_code)]
 #[cfg_attr(
     feature = "idl",
@@ -46,6 +71,9 @@ pub fn signer<'a>(
     ))
 )]
 struct Verify {
+    /// Length of the update: 0, as the key never changes.
+    #[cfg_attr(feature = "idl", codama(type = number(u16)))]
+    update_len: [u8; 2],
     signature: [u8; 65],
 }
-const _: () = assert!(size_of::<Verify>() == SIGNATURE_LEN);
+const _: () = assert!(size_of::<Verify>() == 2 + SIGNATURE_LEN);

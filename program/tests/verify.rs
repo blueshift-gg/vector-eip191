@@ -8,10 +8,10 @@ use solana_account::Account;
 use solana_address::Address;
 use solana_instruction::Instruction;
 use solana_program_error::ProgramError;
-use vector_eip191::{signer, ID as EIP191, SIGNATURE_LEN};
-use vector_signer::{create_close_instruction, find_vector_pda, signed};
+use vector_eip191::{Eip191, ID as EIP191, SIGNATURE_LEN};
+use vector_signer::{create_close_instruction, find_vector_pda, signed, SignError};
 use vector_testing::{
-    account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
+    account_len, build_vector_account, load_vector, process_transaction, unsigned, Scheme, NONCE,
 };
 
 const REJECTED: Option<ProgramError> = Some(ProgramError::MissingRequiredSignature);
@@ -64,45 +64,51 @@ fn personal_sign(signing_key: &Secp256k1SigningKey, bytes: &[u8]) -> [u8; 65] {
 }
 
 /// The scenarios every scheme shares, with the key 1.
-fn with_key(run: impl FnOnce(Key)) {
+fn scheme() -> Scheme<'static, Eip191, impl FnMut(&[u8]) -> Result<Vec<u8>, SignError>> {
     let key = small(1);
-    run(Key {
+    Scheme {
         name: "eip191",
-        signer: signer(&eip191_eth_address(&key), |bytes| {
-            Ok(personal_sign(&key, bytes))
-        }),
+        key: Eip191::new(eip191_eth_address(&key)),
+        update: (),
+        sign: move |message: &[u8]| Ok(personal_sign(&key, message).to_vec()),
         mollusk,
-    });
+    }
 }
 
 #[test]
 fn initialize() {
-    with_key(|key| key.initialize());
+    scheme().initialize();
 }
 
 #[test]
 fn advance_empty() {
-    with_key(|key| key.advance_empty());
+    scheme().advance_empty();
+}
+
+/// A client generated from `idl.json` builds the `Verify` the SDK builds.
+#[test]
+fn the_idl_is_the_verify_the_sdk_builds() {
+    scheme().verify_is_the_idls(include_str!("../../idl.json"));
 }
 
 #[test]
 fn advance_round_trips_spl_mint_authority() {
-    with_key(|key| key.round_trip_spl());
+    scheme().round_trip_spl();
 }
 
 #[test]
 fn close_via_advance() {
-    with_key(|key| key.close_via_advance());
+    scheme().close_via_advance();
 }
 
 #[test]
 fn withdraw_via_advance() {
-    with_key(|key| key.withdraw_via_advance());
+    scheme().withdraw_via_advance();
 }
 
 #[test]
 fn refusals() {
-    with_key(|key| key.refusals());
+    scheme().refusals();
 }
 
 /// `[verify, advance]`, the accounts, and the message.
@@ -229,4 +235,24 @@ fn a_wallets_v_closes_an_account() {
         *transaction[0].data.last_mut().unwrap() += add;
         process_transaction(&later, &transaction, &accounts, &[Check::success()]);
     }
+}
+
+/// `fixtures/sdk.json`: what the TypeScript package builds for the same key,
+/// byte for byte. `VECTOR_WRITE_FIXTURES=1` writes it anew.
+#[test]
+fn the_typescript_sdk_builds_what_this_one_does() {
+    vector_testing::sdk_fixture(
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/sdk.json"),
+        |public| Eip191::new(public.try_into().unwrap()),
+        (),
+        "null",
+        || {
+            let key = small(1);
+            let public = eip191_eth_address(&key).to_vec();
+            (
+                public,
+                Box::new(move |message: &[u8]| Ok(personal_sign(&key, message).to_vec())),
+            )
+        },
+    );
 }

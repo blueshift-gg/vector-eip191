@@ -16,11 +16,12 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by an Ethe
 ## Use it
 
 ```rust
-use vector_signer::{execute, Options};
+use vector_eip191::Eip191;
+use vector_signer::{execute, Account, Options};
 
-let mut signer = vector_eip191::signer(&eth_address, |bytes| Ok(wallet.personal_sign(bytes)));
+let account = Account::new(Eip191::new(eth_address));
 let executed = execute(
-    &mut [signer.at(nonce)],
+    &mut [account.at(nonce, ()).sign_with(|message| Ok(wallet.personal_sign(message).to_vec()))],
     &fee_payer,
     &instructions,
     &Options { valid_until: Some(slot + 150), ..Options::default() },
@@ -28,12 +29,12 @@ let executed = execute(
 ```
 
 ```ts
-import { execute } from "@blueshift-gg/vector";
-import { eip191Signer } from "@blueshift-gg/vector/eip191";
+import { execute, vector } from "@blueshift-gg/vector";
+import { eip191 } from "@blueshift-gg/vector-eip191";
 
-const signer = eip191Signer(ethAddress, (bytes) => wallet.personalSign(bytes));
+const account = vector(eip191(ethAddress));
 const { instructions } = await execute({
-  signers: [{ signer, nonce }],
+  signers: [{ ...account.at(nonce), sign: (message) => wallet.personalSign(message) }],
   feePayer,
   instructions: actions,
   validUntil: slot + 150,
@@ -42,7 +43,7 @@ const { instructions } = await execute({
 
 The wallet gets 39 bytes to `personal_sign`, and adds its own prefix and hash. It returns `r || s || v`.
 
-`initialize` creates the account, and everything else that is the same for every verifier is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
+`account.initialize` creates the account, and everything else that is the same for every verifier is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
 
 ## How it verifies
 
@@ -54,7 +55,8 @@ It has no account of its own, so it refuses a `Verify` with any account after th
 
 ```text
 program/    the verifier: one `verify` function on vector-interface
-sdk/        vector-eip191: its address, lengths and signer. The program takes its ID from here
+sdk/        vector-eip191: its address, lengths and key. The program takes its ID from here
+sdk/ts/     @blueshift-gg/vector-eip191: the same key in TypeScript, checked against the Rust one by fixtures/sdk.json
 idl.json    the IDL, read from the SDK by Codama
 ```
 
