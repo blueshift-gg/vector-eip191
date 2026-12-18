@@ -1,6 +1,6 @@
 {
   "name": "@blueshift-gg/vector-eip191",
-  "version": "0.1.0",
+  "version": "0.1.0-rc.1",
   "description": "EIP-191 (Ethereum personal_sign) keys for Vector accounts",
   "license": "MIT",
   "repository": {
