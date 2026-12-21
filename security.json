@@ -1,0 +1,17 @@
+{
+  "name": "Vector EIP-191",
+  "logo": "",
+  "description": "EIP-191 (Ethereum personal_sign) verifier for Vector accounts",
+  "project_url": "https://github.com/blueshift-gg/vector-eip191",
+  "contacts": [],
+  "policy": "",
+  "preferred_languages": [
+    "en"
+  ],
+  "source_code": "https://github.com/blueshift-gg/vector-eip191",
+  "source_release": "v0.1.0-rc.2",
+  "source_revision": "efa5731399f3ce7cb2fe9aaa58aba6829a841663",
+  "auditors": [],
+  "sdk": "https://github.com/blueshift-gg/vector-eip191/tree/master/sdk",
+  "version": "0.1.0-rc.2"
+}
