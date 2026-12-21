@@ -3,11 +3,11 @@
 A [Vector](https://github.com/blueshift-gg/vector) account controlled by an Ethereum address. Any wallet with `personal_sign` can sign for it: the wallet needs to know nothing about Solana.
 
 > [!WARNING]
-> Unaudited, and not deployed. The program ID is a placeholder.
+> Unaudited, and not deployed.
 
 | | |
 |---|---|
-| Program ID | `2qdiekznRVFMRWSYFkSsc3uB66fPg4z8jbvj9ScTVXg3` |
+| Program ID | `eip191G8MwVXPBkUc9dcMZUtJRcx3iq52xcre29b7fi` |
 | Identity | the 20-byte Ethereum address |
 | Signature | 65 bytes, `(r, s, v)`, as wallets return it |
 | The key signs | `personal_sign` of `"vector:" \|\| message` |

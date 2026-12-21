@@ -11,7 +11,7 @@ use solana_address::Address;
 #[cfg(feature = "idl")]
 codama::codama_program!(name = "vector-eip191");
 // A placeholder until the program has its deployment key.
-declare_id!("2qdiekznRVFMRWSYFkSsc3uB66fPg4z8jbvj9ScTVXg3");
+declare_id!("eip191G8MwVXPBkUc9dcMZUtJRcx3iq52xcre29b7fi");
 
 /// Length of the identity: the Ethereum address.
 pub const IDENTITY_LEN: usize = 20;

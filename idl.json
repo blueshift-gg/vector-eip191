@@ -5,8 +5,8 @@
   "program": {
     "kind": "programNode",
     "name": "vectorEip191",
-    "publicKey": "2qdiekznRVFMRWSYFkSsc3uB66fPg4z8jbvj9ScTVXg3",
-    "version": "0.1.0-rc.1",
+    "publicKey": "eip191G8MwVXPBkUc9dcMZUtJRcx3iq52xcre29b7fi",
+    "version": "0.1.0-rc.2",
     "instructions": [
       {
         "kind": "instructionNode",
