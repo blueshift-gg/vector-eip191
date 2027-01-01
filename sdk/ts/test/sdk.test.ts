@@ -48,3 +48,11 @@ test("the key, its account and a signed transaction are the Rust SDK's", () => {
 test("a public key of another length is refused", () => {
   expect(() => eip191(new Uint8Array(20 - 1))).toThrow(`${20} bytes, got ${20 - 1}`);
 });
+
+test("an oversized address is refused", () => {
+  expect(() => eip191(new Uint8Array(20 + 1))).toThrow(`${20} bytes, got ${20 + 1}`);
+});
+
+test("an empty address is refused at the boundary", () => {
+  expect(() => eip191(new Uint8Array(0))).toThrow(`${20} bytes, got 0`);
+});
