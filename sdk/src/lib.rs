@@ -75,3 +75,17 @@ struct Verify {
     signature: [u8; 65],
 }
 const _: () = assert!(size_of::<Verify>() == SIGNATURE_LEN);
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use vector_signer::Key;
+
+    #[test]
+    fn key_metadata_matches_eip191_constants() {
+        let header = [0x11u8; IDENTITY_LEN];
+        let key = Eip191::new(header);
+        assert_eq!(key.identity(), vec![0x11u8; IDENTITY_LEN]);
+        assert_eq!(key.signature_len(), SIGNATURE_LEN);
+        assert_eq!(key.verifier(), ID);
+    }
+}
